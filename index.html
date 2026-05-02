@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>通知メッセージ</title>
+<link rel="icon" href="data:,">
+
+<style>
+body {
+  font-family: sans-serif;
+  text-align: center;
+  padding: 40px;
+  background: #f2f2f2;
+}
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  max-width: 400px;
+  margin: auto;
+}
+input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 16px;
+}
+.green { background: #06C755; }
+.blue { background: #2ea9ff; }
+button:disabled { background: #ccc; }
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h3>通知メッセージ生成</h3>
+
+  <input id="msg" value="不在着信">
+
+  <button id="btn1" class="green" onclick="send('talk')" disabled>
+    トークに送信
+  </button>
+
+  <button id="btn2" class="blue" onclick="send('share')" disabled>
+    送信先を選択
+  </button>
+
+  <p id="status">読み込み中...</p>
+</div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+<script>
+const LIFF_ID = "2009942441-hUs2P0y1";
+
+async function init() {
+  await liff.init({ liffId: LIFF_ID });
+
+  if (!liff.isLoggedIn()) {
+    liff.login();
+    return;
+  }
+
+  document.getElementById("btn1").disabled = false;
+  document.getElementById("btn2").disabled = false;
+  document.getElementById("status").innerText = "準備完了";
+}
+
+init();
+
+async function send(mode) {
+  const text = document.getElementById("msg").value || "不在着信";
+
+  // 🔥 LINE通知っぽいFlex
+  const flex = {
+    type: "flex",
+    altText: text,
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#FF3B30",
+        paddingAll: "12px",
+        contents: [
+          {
+            type: "text",
+            text: "不在着信",
+            color: "#ffffff",
+            weight: "bold",
+            size: "md"
+          }
+        ]
+      },
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "16px",
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            spacing: "md",
+            contents: [
+              {
+                type: "icon",
+                url: "https://cdn-icons-png.flaticon.com/512/724/724664.png",
+                size: "xl"
+              },
+              {
+                type: "box",
+                layout: "vertical",
+                contents: [
+                  {
+                    type: "text",
+                    text: text,
+                    weight: "bold",
+                    size: "lg"
+                  },
+                  {
+                    type: "text",
+                    text: "着信がありました",
+                    size: "sm",
+                    color: "#888888"
+                  },
+                  {
+                    type: "text",
+                    text: "たった今",
+                    size: "xs",
+                    color: "#aaaaaa"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      footer: {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#06C755",
+            action: {
+              type: "message",
+              label: "確認する",
+              text: "確認"
+            }
+          }
+        ]
+      }
+    }
+  };
+
+  try {
+    if (mode === "talk") {
+
+      if (!liff.isInClient()) {
+        alert("LINEアプリ内で開いてください");
+        return;
+      }
+
+      await liff.sendMessages([flex]);
+      alert("送信完了");
+
+    } else {
+
+      const res = await liff.shareTargetPicker([flex]);
+      if (res) alert("共有完了");
+
+    }
+
+  } catch (e) {
+    alert("エラー: " + e.message);
+  }
+}
+</script>
+
+</body>
+</html>
